@@ -642,17 +642,22 @@ function qaNext() {
 function toggleQAudio() {
   if (qaPlaying) { qaStop(); return; }
   if (!qaSet.length || (mediaRecorder && mediaRecorder.state === 'recording')) return;
+  ensureQaEl();
+  qaPlaying = true; qaIdx = 0; setQaMsg(''); updateQaBtn(); qaNext();
+}
+function ensureQaEl() {
   if (!qaEl) {
     qaEl = new Audio();
     qaEl.preload = 'auto';
     qaEl.addEventListener('ended', () => {
+      if (!qaPlaying) return;   // 녹음 중 "질문 하나씩" 모드에서 튼 소리는 여기서 다루지 않음
       qaIdx++;
       if (qaIdx >= qaSet.length) { qaPlaying = false; updateQaBtn(); return; }
       qaTimer = setTimeout(qaNext, QAUDIO_GAP_MS);
     });
     qaEl.addEventListener('error', () => { if (qaPlaying) qaFail('소리를 불러오지 못했어요. 인터넷을 확인해요.'); });
   }
-  qaPlaying = true; qaIdx = 0; setQaMsg(''); updateQaBtn(); qaNext();
+  return qaEl;
 }
 function setQaSet(set) { qaStop(); qaSet = set || []; setQaMsg(''); updateQaBtn(); }
 
@@ -735,7 +740,46 @@ function quickNextClick() {
   if (!quickSet || !quickManual) return;
   quickIdx++;
   if (quickIdx >= quickSet.length) { quickFinish(); return; }
+  quickStep();
+}
+// 질문 소리(audio/qNN.mp3, 선생님 음원)를 틀고, 다 끝나면 cb. 소리가 안 나거나 너무 길면 6초 뒤 그냥 진행.
+let quickTok = 0;
+function quickPlayThen(n, tok, cb) {
+  const a = ensureQaEl();
+  let done = false;
+  const fin = () => { if (done) return; done = true; a.removeEventListener('ended', fin); clearTimeout(t); if (tok === quickTok) cb(); };
+  const t = setTimeout(fin, 6000);
+  a.addEventListener('ended', fin);
+  try {
+    a.muted = false; a.src = qaUrl(n); a.currentTime = 0;
+    const p = a.play(); if (p && p.catch) p.catch(fin);
+  } catch (_) { fin(); }
+}
+// 한 질문: 화면에 띄우고 → 소리 → (자동 모드면) 그때부터 quickSec초 세고 다음으로
+function quickStep() {
+  const tok = ++quickTok;
+  clearInterval(quickTimer); quickTimer = null;
+  quickLeft = quickSec;
   quickRender();
+  quickPlayThen(quickSet[quickIdx], tok, () => {
+    if (quickManual) return;
+    quickTimer = setInterval(() => {
+      if (tok !== quickTok) { clearInterval(quickTimer); return; }
+      quickLeft--;
+      if (quickLeft > 0) { document.getElementById('quickCount').textContent = quickLeft; return; }
+      clearInterval(quickTimer); quickTimer = null;
+      quickIdx++;
+      if (quickIdx >= quickSet.length) { quickFinish(); return; }
+      quickStep();
+    }, 1000);
+  });
+}
+// iPad·iPhone 은 버튼을 누른 그 순간에 한 번 틀어 둔 소리 요소만 나중에 소리를 낸다 → 녹음 버튼 누를 때 소리 없이 한 번 열어 둔다.
+function quickUnlockAudio() {
+  try {
+    const a = ensureQaEl(); a.muted = true; a.src = qaUrl(1);
+    const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; });
+  } catch (_) {}
 }
 function quickSecFor() {
   const typed = document.getElementById('studentName').value.trim();
@@ -760,22 +804,14 @@ function quickStart() {
   const el = document.getElementById('quickq');
   el.classList.add('show');
   el.classList.toggle('manual', quickManual);
-  quickRender();
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  clearInterval(quickTimer); quickTimer = null;
-  if (quickManual) return true;   // 아이가 버튼으로 넘김 — 타이머 없음
-  quickTimer = setInterval(() => {
-    quickLeft--;
-    if (quickLeft > 0) { document.getElementById('quickCount').textContent = quickLeft; return; }
-    quickIdx++;
-    if (quickIdx >= quickSet.length) { quickFinish(); return; }
-    quickLeft = quickSec;
-    quickRender();
-  }, 1000);
+  quickStep();   // 자동 모드: 소리 → quickSec초 → 다음 / 버튼 모드: 소리만, 넘기기는 아이가
   return true;
 }
 function quickStop() {
+  quickTok++;
   clearInterval(quickTimer); quickTimer = null;
+  if (qaEl && !qaPlaying) { try { qaEl.pause(); } catch (_) {} }
   document.getElementById('quickq').classList.remove('show');
   document.getElementById('qbox').classList.remove('quickrun');
   if (currentCategory === 'QOTD' && currentQIndex !== null && isQuickSet(qSetFor(currentQIndex + 1)))
@@ -1003,6 +1039,7 @@ async function toggleRecord() {
   }
 
   resetRecorder();
+  if (currentCategory === 'QOTD' && currentQIndex !== null && isQuickSet(qSetFor(currentQIndex + 1))) quickUnlockAudio();
   btn.disabled = true;
   setStatus('마이크 사용을 "허용"해 주세요. (창 위쪽 주소창 근처에 작은 허용 창이 떠요)', 'busy');
   // 허용 창을 못 보고 멈춰있는 경우를 위한 안내
