@@ -243,6 +243,7 @@
     <button class="submit-btn" id="submitBtn" onclick="submitRecording()">이 녹음 제출하기</button>
     <button class="retry-btn" id="retryBtn" onclick="retryRecord()">🎙️ 다시 녹음하기</button>
     <div class="status" id="status"></div>
+    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 11/27-4</div>
   </div>
 
   <footer>미라클어학원 · Question of the Day</footer>
@@ -778,7 +779,9 @@ function quickStep() {
 function quickUnlockAudio() {
   try {
     const a = ensureQaEl(); a.muted = true; a.src = qaUrl(1);
-    const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; });
+    const startTok = quickTok;
+    // 이미 첫 질문 소리가 시작됐으면(quickTok 바뀜) 멈추지 않는다 — 첫 질문 소리가 끊기는 것 방지
+    const p = a.play(); if (p && p.then) p.then(() => { if (quickTok === startTok) a.pause(); a.muted = false; }).catch(() => { a.muted = false; });
   } catch (_) {}
 }
 function quickSecFor() {
