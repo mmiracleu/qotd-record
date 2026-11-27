@@ -80,6 +80,18 @@
   .quickq .qq { font-size: 22px; font-weight: 700; line-height: 1.4; margin: 8px 0 4px; color: var(--ink); }
   .quickq .qk { font-size: 14px; color: #7f8c9a; line-height: 1.6; }
   .quickq .qc { font-size: 32px; font-weight: 800; color: var(--miracle-blue-deep); margin-top: 10px; }
+  .quickq .qnext {
+    display: none; margin: 12px auto 0; padding: 12px 22px; border-radius: 12px; font-size: 16px; font-weight: 700;
+    background: var(--miracle-blue); color: var(--ink); border: 2px solid var(--miracle-blue-deep); cursor: pointer;
+  }
+  .quickq.manual .qnext { display: inline-block; }
+  .quickq.manual .qc { display: none; }
+  .qmode { display: none; gap: 8px; justify-content: center; margin: 0 0 12px; flex-wrap: wrap; }
+  .qmode button {
+    padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+    background: #fff; color: #7f8c9a; border: 2px solid #D6EAFA;
+  }
+  .qmode button.on { background: var(--miracle-blue); color: var(--ink); border-color: var(--miracle-blue-deep); }
   /* 질문 소리 듣기 버튼 */
   .qplay {
     display: none; width: 100%; margin-top: 12px; padding: 11px 12px; border-radius: 12px;
@@ -221,7 +233,8 @@
   </div>
 
   <div class="recorder">
-    <div class="quickq" id="quickq"><div class="qn" id="quickNum"></div><div class="qq" id="quickQ"></div><div class="qk" id="quickK"></div><div class="qc" id="quickCount"></div></div>
+    <div class="quickq" id="quickq"><div class="qn" id="quickNum"></div><div class="qq" id="quickQ"></div><div class="qk" id="quickK"></div><div class="qc" id="quickCount"></div><button type="button" class="qnext" id="quickNext" onclick="quickNextClick()">다음 질문 ▶</button></div>
+    <div class="qmode" id="qmode"><button type="button" id="qmodeAuto" class="on" onclick="setQuickManual(false)">자동으로 넘기기</button><button type="button" id="qmodeManual" onclick="setQuickManual(true)">내가 눌러서 넘기기</button></div>
     <div class="hint" id="recHint">버튼을 눌러 녹음을 시작하세요</div>
     <button class="rec-btn" id="recBtn" onclick="toggleRecord()">🎙️</button>
     <div class="timer" id="timer">00:00</div>
@@ -676,8 +689,9 @@ function showQuestion(idx, isPicked) {
   qbox.classList.toggle('past', !!isPicked);
   qbox.classList.add('show');
   resetRecorder();
+  document.getElementById('qmode').style.display = isQuickSet(set) ? 'flex' : 'none';
   document.getElementById('recHint').textContent = isQuickSet(set)
-    ? ('Day ' + (idx + 1) + ': 버튼을 누르면 질문이 하나씩 나와요. ' + quickSecFor() + '초 안에 답하면 다음 질문으로 넘어가요! (' + set.length + '개)')
+    ? quickHint(idx + 1, set.length)
     : multi
     ? ('Day ' + (idx + 1) + ': 질문 ' + set.length + '개에 이어서 답하며 1분 동안 계속 말해보세요! 버튼을 눌러 시작!')
     : ('Day ' + (idx + 1) + ' 질문에 1분 동안 계속 말해보세요! 버튼을 눌러 시작!');
@@ -696,7 +710,33 @@ const SLOW_NAMES = [
 ];
 let lookupCanonical = null;
 let quickTimer = null, quickIdx = 0, quickLeft = 0, quickSet = null, quickSec = QUICK_SEC;
+let quickManual = false;   // true = 아이가 "다음 질문" 버튼을 눌러 넘김 (속도 맞추기 어려운 친구용, 아이가 직접 고름)
 function isQuickSet(set) { return Array.isArray(set) && set.length === QOTD.length; }
+function quickHint(day, n) {
+  return quickManual
+    ? ('Day ' + day + ': 버튼을 누르면 질문이 하나씩 나와요. 답하고 "다음 질문"을 누르면 넘어가요! (' + n + '개)')
+    : ('Day ' + day + ': 버튼을 누르면 질문이 하나씩 나와요. ' + quickSecFor() + '초 안에 답하면 다음 질문으로 넘어가요! (' + n + '개)');
+}
+function setQuickManual(on) {
+  if (mediaRecorder && mediaRecorder.state === 'recording') return;   // 녹음 중에는 못 바꿈
+  quickManual = !!on;
+  document.getElementById('qmodeAuto').classList.toggle('on', !quickManual);
+  document.getElementById('qmodeManual').classList.toggle('on', quickManual);
+  if (currentQIndex !== null) document.getElementById('recHint').textContent = quickHint(currentQIndex + 1, qSetFor(currentQIndex + 1).length);
+}
+function quickFinish() {
+  quickStop();
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    toggleRecord();
+    document.getElementById('recHint').textContent = quickSet.length + '개 질문 끝! 아래에서 들어보고 제출하세요';
+  }
+}
+function quickNextClick() {
+  if (!quickSet || !quickManual) return;
+  quickIdx++;
+  if (quickIdx >= quickSet.length) { quickFinish(); return; }
+  quickRender();
+}
 function quickSecFor() {
   const typed = document.getElementById('studentName').value.trim();
   return (SLOW_NAMES.indexOf(lookupCanonical) > -1 || SLOW_NAMES.indexOf(typed) > -1) ? QUICK_SEC_SLOW : QUICK_SEC;
@@ -707,6 +747,7 @@ function quickRender() {
   document.getElementById('quickQ').textContent = q.en;
   document.getElementById('quickK').textContent = q.kr;
   document.getElementById('quickCount').textContent = quickLeft;
+  document.getElementById('quickNext').textContent = (quickIdx + 1 >= quickSet.length) ? '끝내기 ■' : '다음 질문 ▶';
 }
 function quickStart() {
   if (currentCategory !== 'QOTD' || currentQIndex === null) return false;
@@ -715,23 +756,19 @@ function quickStart() {
   quickSec = quickSecFor();
   quickSet = set; quickIdx = 0; quickLeft = quickSec;
   document.getElementById('qbox').classList.add('quickrun');
+  document.getElementById('qmode').style.display = 'none';
   const el = document.getElementById('quickq');
   el.classList.add('show');
+  el.classList.toggle('manual', quickManual);
   quickRender();
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  clearInterval(quickTimer);
+  clearInterval(quickTimer); quickTimer = null;
+  if (quickManual) return true;   // 아이가 버튼으로 넘김 — 타이머 없음
   quickTimer = setInterval(() => {
     quickLeft--;
     if (quickLeft > 0) { document.getElementById('quickCount').textContent = quickLeft; return; }
     quickIdx++;
-    if (quickIdx >= quickSet.length) {
-      quickStop();
-      if (mediaRecorder && mediaRecorder.state === 'recording') {
-        toggleRecord();
-        document.getElementById('recHint').textContent = quickSet.length + '개 질문 끝! 아래에서 들어보고 제출하세요';
-      }
-      return;
-    }
+    if (quickIdx >= quickSet.length) { quickFinish(); return; }
     quickLeft = quickSec;
     quickRender();
   }, 1000);
@@ -741,6 +778,8 @@ function quickStop() {
   clearInterval(quickTimer); quickTimer = null;
   document.getElementById('quickq').classList.remove('show');
   document.getElementById('qbox').classList.remove('quickrun');
+  if (currentCategory === 'QOTD' && currentQIndex !== null && isQuickSet(qSetFor(currentQIndex + 1)))
+    document.getElementById('qmode').style.display = 'flex';   // 다시 녹음할 때 방식을 또 고를 수 있게
 }
 
 function backToDefault() { renderQuestionArea(); }
@@ -895,6 +934,7 @@ function selectTab(cat) {
     currentQIndex = null;
     qbox.classList.remove('show', 'past');
     pastwrap.style.display = 'none';
+    document.getElementById('qmode').style.display = 'none';
   }
   document.getElementById('recHint').textContent = (cat === 'QOTD')
     ? '1분 동안 쉬지 않고 계속 말해보세요! 막대가 가득 차면 성공 🎉 버튼을 눌러 시작!'
@@ -1060,7 +1100,9 @@ async function toggleRecord() {
       }, 15 * 60 * 1000);
       btn.classList.add('recording');
       document.getElementById('recHint').textContent = '녹음 중입니다... 다시 누르면 멈춰요';
-      if (quickStart()) document.getElementById('recHint').textContent = '질문마다 ' + quickSec + '초 안에 답해요! 다 끝나면 자동으로 멈춰요';
+      if (quickStart()) document.getElementById('recHint').textContent = quickManual
+        ? '답하고 "다음 질문"을 눌러요! 마지막에 "끝내기"를 누르면 멈춰요'
+        : '질문마다 ' + quickSec + '초 안에 답해요! 다 끝나면 자동으로 멈춰요';
       setStatus('', '');
   } catch (err) {
     if (stream) stream.getTracks().forEach(t => t.stop());
