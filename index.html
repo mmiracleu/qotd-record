@@ -243,7 +243,7 @@
     <button class="submit-btn" id="submitBtn" onclick="submitRecording()">이 녹음 제출하기</button>
     <button class="retry-btn" id="retryBtn" onclick="retryRecord()">🎙️ 다시 녹음하기</button>
     <div class="status" id="status"></div>
-    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/01-2</div>
+    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/01-3</div>
   </div>
 
   <footer>미라클어학원 · Question of the Day</footer>
@@ -661,7 +661,7 @@ async function refreshForName() {
 // 소리 요소는 하나만 만들어 계속 재사용한다(아이패드·아이폰은 첫 터치로 연 요소만 계속 소리를 낼 수 있음).
 const QAUDIO_GAP_MS = 900;
 let qaSet = [], qaIdx = 0, qaPlaying = false, qaTimer = null, qaEl = null;
-function qaUrl(n) { return 'audio/q' + String(n).padStart(2, '0') + '.mp3'; }
+function qaUrl(n) { return 'audio/q' + String(n).padStart(2, '0') + '.mp3' + (n > 30 ? '?v=2' : ''); }
 function setQaMsg(t) { const m = document.getElementById('qamsg'); m.textContent = t || ''; m.classList.toggle('show', !!t); }
 function updateQaBtn() {
   const b = document.getElementById('qplay');
