@@ -734,7 +734,7 @@ function showQuestion(idx, isPicked) {
   const exEl = document.getElementById('qex'); exEl.textContent = '';
   if (!multi && q.ex) { const b = document.createElement('b'); b.textContent = '이렇게 답해요'; exEl.appendChild(b); exEl.appendChild(document.createTextNode(q.ex)); }
   const shEl = document.getElementById('qshort'); shEl.textContent = '';
-  if (false && q.short) {   // 2026-12-01 Sunny: 짧은 버전은 안 보이게 const b2 = document.createElement('b'); b2.textContent = '짧은 버전'; shEl.appendChild(b2); shEl.appendChild(document.createTextNode(q.short)); }
+  // 2026-12-01 Sunny: 예시 대답의 "짧은 버전"은 보이지 않게 함 (q.short 데이터는 남겨 둠)
   qbox.classList.toggle('past', !!isPicked);
   qbox.classList.add('show');
   resetRecorder();
