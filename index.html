@@ -243,7 +243,7 @@
     <button class="submit-btn" id="submitBtn" onclick="submitRecording()">이 녹음 제출하기</button>
     <button class="retry-btn" id="retryBtn" onclick="retryRecord()">🎙️ 다시 녹음하기</button>
     <div class="status" id="status"></div>
-    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/01-1</div>
+    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/01-2</div>
   </div>
 
   <footer>미라클어학원 · Question of the Day</footer>
@@ -297,7 +297,21 @@ const QOTD = [
   { en: "Who do you want to thank? Why?", kr: "고마운 사람은 누구고, 왜 고마워요?", ex: "I want to say thank you to my mom. She helps me every morning. Thank you, Mom.", short: "I want to say thank you to ___ because ___." },
   { en: "What do you want to try next year?", kr: "내년에 해보고 싶은 것은 뭐예요?", ex: "Next year, I want to learn swimming. I also want to read 100 English books.", short: "Next year, I want to ___." },
   { en: "What do you want to be in the future? Why?", kr: "커서 무엇이 되고 싶어요? 왜요?", ex: "In the future, I want to be a vet. I love animals, and I want to help them.", short: "In the future, I want to be a ___ because ___." },
-  { en: "What makes you special?", kr: "나를 특별하게 만드는 것은 뭐예요?", ex: "Finally, I am special because I am kind to animals and I keep trying. This is my light. Thank you for listening.", short: "I am special because ___. Thank you for listening." },
+  { en: "What is one good thing about you?", kr: "너의 장점 하나만 알려줘.", ex: "Finally, one good thing about me is that I am kind to animals. I always give water to the cats near my house. This is my light. Thank you for listening." },   // 2026-12-01 Sunny: "What makes you special?"은 어려워서 장점 하나로 바꿈
+  // ---- 1월 "나의 좋아하는 것들 (My Favorite Things)" 12개 = 43~54번, 55 = 자유롭게 말하기 (2026-12-01 초안, Sunny "일단 넣고 수정") ----
+  { en: "What is your favorite food? Why?", kr: "가장 좋아하는 음식은 뭐예요? 왜 좋아요?", ex: "Hello, everyone. Today I will tell you about my favorite things. My favorite food is tteokbokki. It is spicy and sweet, and I eat it with my friends after school." },
+  { en: "What is your favorite season? Why?", kr: "가장 좋아하는 계절은 뭐예요? 왜 좋아요?", ex: "My favorite season is winter. I like snow, and I love making a snowman with my brother." },
+  { en: "What is your favorite animal? Tell me about it.", kr: "가장 좋아하는 동물은 뭐예요? 그 동물에 대해 말해 주세요.", ex: "My favorite animal is a penguin. Penguins can't fly, but they swim very fast. They walk like this, and it is so cute." },
+  { en: "What is your favorite place? What do you do there?", kr: "가장 좋아하는 장소는 어디예요? 거기서 뭘 해요?", ex: "My favorite place is the library. It is quiet there. I read comic books and English books." },
+  { en: "What is your favorite subject at school? Why?", kr: "학교에서 가장 좋아하는 과목은 뭐예요? 왜 좋아요?", ex: "My favorite subject is P.E. I can run and play with my friends. Dodgeball is the best." },
+  { en: "What is your favorite sport or game? How do you play it?", kr: "가장 좋아하는 운동이나 놀이는 뭐예요? 어떻게 해요?", ex: "My favorite game is hide-and-seek. One person counts to ten, and the others hide. I always hide behind the door." },
+  { en: "What is your favorite book or story? What is it about?", kr: "가장 좋아하는 책이나 이야기는 뭐예요? 무슨 내용이에요?", ex: "My favorite book is The Very Hungry Caterpillar. A little caterpillar eats a lot of food. In the end, it becomes a beautiful butterfly." },
+  { en: "What is your favorite song or movie? Why do you like it?", kr: "가장 좋아하는 노래나 영화는 뭐예요? 왜 좋아요?", ex: "My favorite movie is Frozen. I like Elsa because she is brave. I sing Let It Go all the time." },
+  { en: "What is your favorite thing in your room? Why is it special?", kr: "내 방에서 가장 아끼는 물건은 뭐예요? 왜 특별해요?", ex: "My favorite thing in my room is my teddy bear. My grandma gave it to me. I sleep with it every night." },
+  { en: "What is your favorite day of the week? Why?", kr: "일주일 중 가장 좋아하는 요일은 뭐예요? 왜 좋아요?", ex: "My favorite day is Saturday. I don't go to school, so I can sleep late. In the afternoon, I go to the park with my family." },
+  { en: "Who is your favorite person to play with? What do you do together?", kr: "같이 놀기 가장 좋은 사람은 누구예요? 같이 뭘 해요?", ex: "My favorite person to play with is my friend Minji. We ride bikes together, and we laugh a lot." },
+  { en: "What is your favorite thing to do with your family?", kr: "가족과 함께 하는 일 중 가장 좋아하는 건 뭐예요?", ex: "My favorite thing to do with my family is eating dinner together. We talk about our day. These are my favorite things. Thank you for listening." },
+  { en: "Free talk! Tell me anything you want to share.", kr: "자유롭게 말하기! 하고 싶은 이야기를 마음껏 해 보세요.", ex: "Today I want to talk about my weekend. I went to my cousin's house. We played board games, and I won two times. It was a fun day." },
 ];
 const START_DATE = new Date(2026, 8, 1);   // 2026-09-01 = About Me Day 1
 
@@ -344,7 +358,7 @@ function isWeekend(d) { const w = (d || TODAY()).getDay(); return w === 0 || w =
 
 // 방학·연휴 등 "학교 안 가는 평일" — 여기 있는 날은 주말처럼 새 질문이 안 나오고 밀린 것만 하면 됨.
 // 자동화.gs 의 CONFIG.HOLIDAYS 와 반드시 같은 날짜여야 함(안 그러면 서버·태블릿의 Day 번호가 어긋남).
-const HOLIDAYS = ['2026-09-25', '2026-09-26', '2026-09-27', '2026-12-25'];   // 12/25 성탄절 휴원(Sunny 2026-11-27)   // 추석 연휴(24일은 평소처럼 질문 나옴, 25일부터 추석 안내)
+const HOLIDAYS = ['2026-09-25', '2026-09-26', '2026-09-27', '2026-12-25', '2027-01-01'];   // 12/25 성탄절 휴원(Sunny 2026-11-27)   // 추석 연휴(24일은 평소처럼 질문 나옴, 25일부터 추석 안내)
 function _ymdLocal(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function isHoliday(d) { return HOLIDAYS.indexOf(_ymdLocal(d || TODAY())) > -1; }
 function isRestDay(d) { return isWeekend(d) || isHoliday(d); }   // 주말이거나 연휴 — 둘 다 "새 질문 없음" 날
@@ -364,6 +378,7 @@ function schoolDayNum(d) {
 }
 
 // Day 1~30 = 질문 1개씩. Day 31부터 = 5개 묶음을 2칸씩 밀면서(1-5, 3-7, 5-9 … 25-29, 26-30) 한 번에 이어서 답한다. 다 돌면 처음 묶음부터 다시.
+const AUDIO_MAX = 55;   // audio/q01~q55.mp3 가 있는 질문 번호 끝 (31~55 = 2026-12 생성한 음성)
 const BASE_Q = 30;   // 처음 'About me 30' 질문 수. 예전 묶음 규칙은 이 30개 기준(QOTD 에 12월 질문이 붙어도 안 바뀌게)
 const SET_SIZE = 5;
 const SET_STARTS = (() => {
@@ -388,7 +403,14 @@ function qSetFor(day) {
   const PLAN_12 = { 77: [31, 35], 78: [35, 39], 79: [39, 42], 80: [31, 36], 81: [37, 42], 82: [31, 42] };
   if (day >= 65 && day <= 76) return [day - 34];
   if (PLAN_12[day]) { const o = []; for (let i = PLAN_12[day][0]; i <= PLAN_12[day][1]; i++) o.push(i); return o; }
-  if (day >= 83) { const o = []; for (let i = 31; i <= 42; i++) o.push(i); return o; }
+  const rng = (a, b) => { const o = []; for (let i = a; i <= b; i++) o.push(i); return o; };
+  if (day >= 83 && day <= 86) return rng(31, 42);   // 12/28~30 전체 연습, 12/31(Day 86) 발표. 1/1 휴원.
+  // 2027-01 '나의 좋아하는 것들': Day 87(1/4)~98(1/19) = 43~54번 하루 1개, 이어 말하기 99(1/20)=43-47, 100=47-51, 101=51-54, 102=43-48, 103=49-54, 104(1/27)=43-54,
+  // 105(1/28 목) 발표 43-54, 106(1/29 금) = 55번 자유롭게 말하기. 107부터는 2월 계획이 나올 때까지 43-54 전체. 서버 _qSetFor 와 같아야 함.
+  if (day >= 87 && day <= 98) return [day - 44];
+  const PLAN_1 = { 99: [43, 47], 100: [47, 51], 101: [51, 54], 102: [43, 48], 103: [49, 54], 104: [43, 54], 105: [43, 54], 106: [55, 55] };
+  if (PLAN_1[day]) return rng(PLAN_1[day][0], PLAN_1[day][1]);
+  if (day >= 107) return rng(43, 54);
   // Day 48(2026-11-06)부터 = 8개 묶음을 1칸씩 밀면서(4-11, 5-12 … 23-30, 그다음 1-8, 2-9 …) 이어서 답한다(Sunny 요청). 서버 _qSetFor 와 같아야 함.
   if (day >= 48) {
     const st8 = (3 + (day - 48)) % (BASE_Q - 8 + 1) + 1;
@@ -681,7 +703,7 @@ function ensureQaEl() {
   }
   return qaEl;
 }
-function setQaSet(set) { qaStop(); qaSet = (set || []).filter((n) => n <= BASE_Q);   /* 음원은 1~30번만 있음 */ setQaMsg(''); updateQaBtn(); }
+function setQaSet(set) { qaStop(); qaSet = (set || []).filter((n) => n <= AUDIO_MAX); setQaMsg(''); updateQaBtn(); }
 
 function setBigMessage(tag, main, sub) {
   setQaSet([]);
@@ -712,7 +734,7 @@ function showQuestion(idx, isPicked) {
   const exEl = document.getElementById('qex'); exEl.textContent = '';
   if (!multi && q.ex) { const b = document.createElement('b'); b.textContent = '이렇게 답해요'; exEl.appendChild(b); exEl.appendChild(document.createTextNode(q.ex)); }
   const shEl = document.getElementById('qshort'); shEl.textContent = '';
-  if (!multi && q.short) { const b2 = document.createElement('b'); b2.textContent = '짧은 버전'; shEl.appendChild(b2); shEl.appendChild(document.createTextNode(q.short)); }
+  if (false && q.short) {   // 2026-12-01 Sunny: 짧은 버전은 안 보이게 const b2 = document.createElement('b'); b2.textContent = '짧은 버전'; shEl.appendChild(b2); shEl.appendChild(document.createTextNode(q.short)); }
   qbox.classList.toggle('past', !!isPicked);
   qbox.classList.add('show');
   resetRecorder();
