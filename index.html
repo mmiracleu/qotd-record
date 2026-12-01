@@ -243,7 +243,7 @@
     <button class="submit-btn" id="submitBtn" onclick="submitRecording()">이 녹음 제출하기</button>
     <button class="retry-btn" id="retryBtn" onclick="retryRecord()">🎙️ 다시 녹음하기</button>
     <div class="status" id="status"></div>
-    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 11/27-4</div>
+    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/01-1</div>
   </div>
 
   <footer>미라클어학원 · Question of the Day</footer>
@@ -285,6 +285,19 @@ const QOTD = [
   { en: "What do you want to be when you grow up?", kr: "커서 무엇이 되고 싶나요?", ex: "I want to be a vet because I really love animals. I want to help sick dogs and cats get better. I'm studying science hard for that.", short: "I want to be a ___." },
   { en: "If you had 100 million won, what would you do?", kr: "1억 원이 생긴다면 무엇을 하고 싶나요?", ex: "If I had 100 million won, I would buy a house for my parents. I would give some of it to help animals. And I would travel to Europe with my family.", short: "I would buy ___. / I would ___." },
   { en: "How happy are you with yourself, from 1 to 10?", kr: "스스로에게 얼마나 만족하나요? (1~10점)", ex: "I'm about an eight. I like who I am. I'm kind to my friends and I always try my best. I still want to get better at math and be a little braver.", short: "I'm about a ___. I like who I am." },
+  // ---- 12월 "올해의 나 (My Year)" 12개 = 31~42번 (2026-12-01 추가). 12개를 이어 붙이면 하나의 발표가 된다. 음원 없음. ----
+  { en: "Who are you? Introduce yourself.", kr: "나는 누구인지 소개해 주세요. (이름, 나이·학년, 학교)", ex: "Hello, everyone. My name is Byeol-i Kim. I am eleven years old, and I go to Milyang Elementary School.", short: "Hello, everyone. My name is ___. I am ___ years old." },
+  { en: "What do you love to do? Why?", kr: "가장 좋아하는 일은 뭐고, 왜 좋아요?", ex: "I love drawing. When I draw, I feel calm and happy. I like to draw animals and my friends.", short: "I love ___ because ___." },
+  { en: "Who is important to you? Why?", kr: "나에게 소중한 사람은 누구고, 왜 소중해요?", ex: "My grandma is very important to me. She makes delicious food for me. She always listens to my stories.", short: "___ is important to me because ___." },
+  { en: "Where did you go this year? What did you do there?", kr: "올해 어디에 다녀왔어요? 거기서 뭘 했어요?", ex: "This year, I went to Busan with my family. We swam at the beach and ate fish cakes. It was a hot but happy day.", short: "This year, I went to ___. I ___ there." },
+  { en: "What was the most fun thing this year?", kr: "올해 가장 재미있었던 일은 뭐예요?", ex: "The most fun thing was my birthday party. My friends came to my house, and we played games together.", short: "The most fun thing this year was ___." },
+  { en: "What did you learn this year?", kr: "올해 새로 배운 것은 뭐예요?", ex: "This year, I learned to ride a bike. At first, I fell down many times. Now I can ride to the park.", short: "This year, I learned ___." },
+  { en: "What was hard for you this year?", kr: "올해 힘들었던 일은 뭐예요?", ex: "Math was hard for me this year. Sometimes I wanted to give up.", short: "___ was hard for me this year." },
+  { en: "What did you keep trying, even when it was hard?", kr: "힘들어도 계속해 본 것은 뭐예요?", ex: "But I kept trying. I did my math homework every day. When I didn't know, I asked my teacher.", short: "But I kept trying. I ___ every day." },
+  { en: "Who do you want to thank? Why?", kr: "고마운 사람은 누구고, 왜 고마워요?", ex: "I want to say thank you to my mom. She helps me every morning. Thank you, Mom.", short: "I want to say thank you to ___ because ___." },
+  { en: "What do you want to try next year?", kr: "내년에 해보고 싶은 것은 뭐예요?", ex: "Next year, I want to learn swimming. I also want to read 100 English books.", short: "Next year, I want to ___." },
+  { en: "What do you want to be in the future? Why?", kr: "커서 무엇이 되고 싶어요? 왜요?", ex: "In the future, I want to be a vet. I love animals, and I want to help them.", short: "In the future, I want to be a ___ because ___." },
+  { en: "What makes you special?", kr: "나를 특별하게 만드는 것은 뭐예요?", ex: "Finally, I am special because I am kind to animals and I keep trying. This is my light. Thank you for listening.", short: "I am special because ___. Thank you for listening." },
 ];
 const START_DATE = new Date(2026, 8, 1);   // 2026-09-01 = About Me Day 1
 
@@ -331,7 +344,7 @@ function isWeekend(d) { const w = (d || TODAY()).getDay(); return w === 0 || w =
 
 // 방학·연휴 등 "학교 안 가는 평일" — 여기 있는 날은 주말처럼 새 질문이 안 나오고 밀린 것만 하면 됨.
 // 자동화.gs 의 CONFIG.HOLIDAYS 와 반드시 같은 날짜여야 함(안 그러면 서버·태블릿의 Day 번호가 어긋남).
-const HOLIDAYS = ['2026-09-25', '2026-09-26', '2026-09-27'];   // 추석 연휴(24일은 평소처럼 질문 나옴, 25일부터 추석 안내)
+const HOLIDAYS = ['2026-09-25', '2026-09-26', '2026-09-27', '2026-12-25'];   // 12/25 성탄절 휴원(Sunny 2026-11-27)   // 추석 연휴(24일은 평소처럼 질문 나옴, 25일부터 추석 안내)
 function _ymdLocal(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function isHoliday(d) { return HOLIDAYS.indexOf(_ymdLocal(d || TODAY())) > -1; }
 function isRestDay(d) { return isWeekend(d) || isHoliday(d); }   // 주말이거나 연휴 — 둘 다 "새 질문 없음" 날
@@ -351,36 +364,44 @@ function schoolDayNum(d) {
 }
 
 // Day 1~30 = 질문 1개씩. Day 31부터 = 5개 묶음을 2칸씩 밀면서(1-5, 3-7, 5-9 … 25-29, 26-30) 한 번에 이어서 답한다. 다 돌면 처음 묶음부터 다시.
+const BASE_Q = 30;   // 처음 'About me 30' 질문 수. 예전 묶음 규칙은 이 30개 기준(QOTD 에 12월 질문이 붙어도 안 바뀌게)
 const SET_SIZE = 5;
 const SET_STARTS = (() => {
   const a = [];
-  for (let st = 1; st + SET_SIZE - 1 <= QOTD.length; st += 2) a.push(st);
-  const lastStart = QOTD.length - SET_SIZE + 1;
+  for (let st = 1; st + SET_SIZE - 1 <= BASE_Q; st += 2) a.push(st);
+  const lastStart = BASE_Q - SET_SIZE + 1;
   if (a[a.length - 1] !== lastStart) a.push(lastStart);
   return a;
 })();
 // Day 46(2026-11-04)부터 = 7개 묶음을 1칸씩 밀면서(1-7, 2-8, 3-9 … 24-30) 이어서 답한다(Sunny 요청). 다 돌면 처음부터 다시. 서버 _qSetFor 와 같아야 함.
 const SET7_FROM_DAY = 46, SET7_SIZE = 7;
 function qSetFor(day) {
-  if (day <= QOTD.length) return [day];
+  if (day <= BASE_Q) return [day];
   if (day === 47) return [3, 4, 5, 6, 7, 8, 9, 10];   // 2026-11-05 Sunny 요청: 오늘만 3~10번(8개). Day 48부터는 원래 7개 규칙 그대로. 서버 _qSetFor 와 같아야 함.
   // 2026-11-16 Sunny 요청: 11/26(Day 62)에 1~30 전체가 끝나도록 압축. 서버 _qSetFor 와 같아야 함.
   // Day 54(11/16)=13-20 → 55(11/17)=19-26, 56(11/18)=22-29, 57(11/19)=1-10, 58(11/20)=10-20, 59(11/23)=25-30 → 60(11/24)=1-15, 61(11/25)=16-30 → Day 62(11/26)=1-30
   const Q_PLAN = { 54: [13, 20], 55: [19, 26], 56: [22, 29], 57: [1, 10], 58: [10, 20], 59: [25, 30], 60: [1, 15], 61: [16, 30], 62: [1, 30], 63: [1, 30], 64: [1, 30] };  // 2026-11-26 Sunny: 11/27(Day 63)·11/30(Day 64)도 1-30
   if (Q_PLAN[day]) { const o = []; for (let i = Q_PLAN[day][0]; i <= Q_PLAN[day][1]; i++) o.push(i); return o; }
+  // 2026-12 '올해의 나' (Sunny 12개 이어 말하기 방식): Day 65(12/1)~76(12/16) = 31~42번 하루 1개씩,
+  // 이어 말하기 6회 77(12/17)=31-35, 78=35-39, 79=39-42, 80=31-36, 81=37-42, 82(12/24)=31-42 전체. 12/25 휴원.
+  // Day 83(12/28)부터는 1월 계획이 나올 때까지 31-42 전체(전체 연습·12/31 발표). 서버 _qSetFor 와 같아야 함.
+  const PLAN_12 = { 77: [31, 35], 78: [35, 39], 79: [39, 42], 80: [31, 36], 81: [37, 42], 82: [31, 42] };
+  if (day >= 65 && day <= 76) return [day - 34];
+  if (PLAN_12[day]) { const o = []; for (let i = PLAN_12[day][0]; i <= PLAN_12[day][1]; i++) o.push(i); return o; }
+  if (day >= 83) { const o = []; for (let i = 31; i <= 42; i++) o.push(i); return o; }
   // Day 48(2026-11-06)부터 = 8개 묶음을 1칸씩 밀면서(4-11, 5-12 … 23-30, 그다음 1-8, 2-9 …) 이어서 답한다(Sunny 요청). 서버 _qSetFor 와 같아야 함.
   if (day >= 48) {
-    const st8 = (3 + (day - 48)) % (QOTD.length - 8 + 1) + 1;
+    const st8 = (3 + (day - 48)) % (BASE_Q - 8 + 1) + 1;
     const o8 = []; for (let i = 0; i < 8; i++) o8.push(st8 + i);
     return o8;
   }
   if (day >= SET7_FROM_DAY) {
-    const st7 = 1 + ((day - SET7_FROM_DAY) % (QOTD.length - SET7_SIZE + 1));
+    const st7 = 1 + ((day - SET7_FROM_DAY) % (BASE_Q - SET7_SIZE + 1));
     const o7 = []; for (let i = 0; i < SET7_SIZE; i++) o7.push(st7 + i);
     return o7;
   }
   // Day 31(첫 묶음)과 Day 32(2026-10-15, Sunny 요청으로 다시 1~5번부터)는 둘 다 1~5번. Day 33부터 3~7, 5~9 … 로 2칸씩 민다.
-  const st = SET_STARTS[day <= QOTD.length + 1 ? 0 : (day - QOTD.length - 2) % SET_STARTS.length];
+  const st = SET_STARTS[day <= BASE_Q + 1 ? 0 : (day - BASE_Q - 2) % SET_STARTS.length];
   const out = []; for (let i = 0; i < SET_SIZE; i++) out.push(st + i);
   return out;
 }
@@ -660,7 +681,7 @@ function ensureQaEl() {
   }
   return qaEl;
 }
-function setQaSet(set) { qaStop(); qaSet = set || []; setQaMsg(''); updateQaBtn(); }
+function setQaSet(set) { qaStop(); qaSet = (set || []).filter((n) => n <= BASE_Q);   /* 음원은 1~30번만 있음 */ setQaMsg(''); updateQaBtn(); }
 
 function setBigMessage(tag, main, sub) {
   setQaSet([]);
@@ -717,7 +738,7 @@ const SLOW_NAMES = [
 let lookupCanonical = null;
 let quickTimer = null, quickIdx = 0, quickLeft = 0, quickSet = null, quickSec = QUICK_SEC;
 let quickManual = false;   // true = 아이가 "다음 질문" 버튼을 눌러 넘김 (속도 맞추기 어려운 친구용, 아이가 직접 고름)
-function isQuickSet(set) { return Array.isArray(set) && set.length === QOTD.length; }
+function isQuickSet(set) { return Array.isArray(set) && set.length === BASE_Q; }
 function quickHint(day, n) {
   return quickManual
     ? ('Day ' + day + ': 버튼을 누르면 질문이 하나씩 나와요. 답하고 "다음 질문"을 누르면 넘어가요! (' + n + '개)')
