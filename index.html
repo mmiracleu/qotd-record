@@ -85,6 +85,9 @@
     background: var(--miracle-blue); color: var(--ink); border: 2px solid var(--miracle-blue-deep); cursor: pointer;
   }
   .quickq.manual .qnext { display: inline-block; }
+  .quickq .qq { white-space: pre-line; }
+  /* 2026-12-03: 31번 이후(질문 1개 또는 이어말하기 날)도 녹음 누르면 질문 카드가 뜨고 소리가 나온다. 숫자·버튼 없음 */
+  .quickq.plain .qc, .quickq.plain .qnext { display: none; }
   .quickq.manual .qc { display: none; }
   .qmode { display: none; gap: 8px; justify-content: center; margin: 0 0 12px; flex-wrap: wrap; }
   .qmode button {
@@ -243,7 +246,7 @@
     <button class="submit-btn" id="submitBtn" onclick="submitRecording()">이 녹음 제출하기</button>
     <button class="retry-btn" id="retryBtn" onclick="retryRecord()">🎙️ 다시 녹음하기</button>
     <div class="status" id="status"></div>
-    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/01-3</div>
+    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/03-1</div>
   </div>
 
   <footer>미라클어학원 · Question of the Day</footer>
@@ -341,6 +344,8 @@ function showGoal(sec, idleText) {
 }
 function goalIdle() { showGoal(0, '목표: 1분 동안 계속 말하기!'); }
 let lastPayload = null;     // 전송 실패 시 재전송용
+let pickedDay = null;       // 2026-12-03: 아이가 "안 한 질문" 목록에서 직접 고른 Day 번호. 이게 있으면 서버 조회가 끝나도 큰 박스를 오늘 질문으로 덮어쓰지 않는다.
+function recBusy() { return !!((mediaRecorder && mediaRecorder.state === 'recording') || audioBlob || lastPayload); }   // 녹음 중이거나 아직 제출 안 한 녹음이 있음
 let doneDays = null;        // 이 아이가 이미 답한 질문 번호 배열. null = 아직 없음
 let doneDaysName = '';      // doneDays 가 어느 이름 기준인지
 let doneDaysLoading = false; // 서버 조회 진행 중
@@ -608,14 +613,17 @@ function refreshAll(withFeedback) {
   else if (fbShownName && fbShownName !== name) loadFeedback('');   // 이름을 고치는 중이면 이전 아이의 카드는 바로 숨김
 }
 
-async function refreshForName() {
+// force=true: 탭 전환·"다시 불러오기"·자동 재시도. 그냥 이름칸을 벗어난(blur) 경우엔 같은 이름이면 아무것도 다시 그리지 않는다.
+//   (예전엔 이름 쓰고 목록의 질문을 누르는 순간 blur → 목록을 새로 그려서 첫 클릭이 사라졌음 — 2026-12-03 수정)
+async function refreshForName(force) {
   if (currentCategory !== 'QOTD') return;
   const name = document.getElementById('studentName').value.trim();
+  if (!force && name && name === doneDaysName) return;
   showAllFallback = false;
-  if (!name) { doneDays = null; doneDaysName = ''; doneDaysLoading = false; renderQuestionArea(); return; }
+  if (!name) { doneDays = null; doneDaysName = ''; doneDaysLoading = false; if (!recBusy()) pickedDay = null; renderQuestionArea(); return; }
 
   if (lookupInFlight === name) return;   // 같은 이름으로 이미 조회 중이면 또 묻지 않는다 (입력+포커스아웃이 겹쳐 서버에 2번 가는 것 방지)
-  if (doneDaysName !== name) autoRetries = 0;
+  if (doneDaysName !== name) { autoRetries = 0; if (!recBusy()) pickedDay = null; }
   doneDaysName = name;
   nameUnmatched = false;
   lookupTry = 1;
@@ -651,7 +659,7 @@ async function refreshForName() {
   // 3) 그래도 못 받았으면 20초 뒤 조용히 다시 (최대 3번) — 잠깐 끊긴 망·바쁜 서버 대비
   if (!server && !(local && local.length) && autoRetries < 3) {
     autoRetries++;
-    setTimeout(() => { if (document.getElementById('studentName').value.trim() === name && !Array.isArray(doneDays)) refreshForName(); }, 20000);
+    setTimeout(() => { if (document.getElementById('studentName').value.trim() === name && !Array.isArray(doneDays)) refreshForName(true); }, 20000);
   }
 }
 
@@ -788,11 +796,11 @@ function quickNextClick() {
 }
 // 질문 소리(audio/qNN.mp3, 선생님 음원)를 틀고, 다 끝나면 cb. 소리가 안 나거나 너무 길면 6초 뒤 그냥 진행.
 let quickTok = 0;
-function quickPlayThen(n, tok, cb) {
+function quickPlayThen(n, tok, cb, maxMs) {
   const a = ensureQaEl();
   let done = false;
   const fin = () => { if (done) return; done = true; a.removeEventListener('ended', fin); clearTimeout(t); if (tok === quickTok) cb(); };
-  const t = setTimeout(fin, 6000);
+  const t = setTimeout(fin, maxMs || 6000);
   a.addEventListener('ended', fin);
   try {
     a.muted = false; a.src = qaUrl(n); a.currentTime = 0;
@@ -854,17 +862,43 @@ function quickStart() {
   quickStep();   // 자동 모드: 소리 → quickSec초 → 다음 / 버튼 모드: 소리만, 넘기기는 아이가
   return true;
 }
+// 2026-12-03 Sunny: 녹음을 누르면 질문이 자동으로 나와야 한다. 31번 이후(질문 1개 / 이어말하기 날)는 카드에 질문을 띄우고 소리로 읽어 준다.
+// 숫자 세기·자동 넘김 없음. 여러 개면 순서대로 읽어 주고, 읽는 동안·끝난 뒤에도 녹음은 계속된다(아이가 눌러서 멈춤).
+function plainStart() {
+  if (currentCategory !== 'QOTD' || currentQIndex === null) return false;
+  const set = qSetFor(currentQIndex + 1);
+  if (isQuickSet(set)) return false;
+  const multi = set.length > 1;
+  document.getElementById('quickNum').textContent = multi ? ('Day ' + (currentQIndex + 1) + ' · 질문 ' + set.length + '개를 이어서 답해요') : ('Day ' + (currentQIndex + 1) + ' 질문');
+  document.getElementById('quickQ').textContent = set.map((i) => (multi ? i + '. ' : '') + QOTD[i - 1].en).join('\n');
+  document.getElementById('quickK').textContent = set.map((i) => (multi ? i + '. ' : '') + QOTD[i - 1].kr).join('\n');
+  const el = document.getElementById('quickq');
+  el.classList.remove('manual'); el.classList.add('show', 'plain');
+  document.getElementById('qbox').classList.add('quickrun');
+  document.getElementById('qmode').style.display = 'none';
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const tok = ++quickTok; let i = 0;
+  const step = () => {
+    if (tok !== quickTok || i >= set.length || set[i] > AUDIO_MAX) return;
+    quickPlayThen(set[i], tok, () => { i++; if (i < set.length) setTimeout(step, QAUDIO_GAP_MS); }, 12000);
+  };
+  step();
+  return true;
+}
 function quickStop() {
   quickTok++;
   clearInterval(quickTimer); quickTimer = null;
   if (qaEl && !qaPlaying) { try { qaEl.pause(); } catch (_) {} }
-  document.getElementById('quickq').classList.remove('show');
+  document.getElementById('quickq').classList.remove('show', 'plain');
   document.getElementById('qbox').classList.remove('quickrun');
   if (currentCategory === 'QOTD' && currentQIndex !== null && isQuickSet(qSetFor(currentQIndex + 1)))
     document.getElementById('qmode').style.display = 'flex';   // 다시 녹음할 때 방식을 또 고를 수 있게
 }
 
-function backToDefault() { renderQuestionArea(); }
+function backToDefault() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') return;
+  pickedDay = null; resetRecorder(); renderQuestionArea();
+}
 
 function togglePast() {
   const list = document.getElementById('pastlist');
@@ -902,7 +936,10 @@ function renderQuestionArea() {
   }
 
   // ---- 큰 박스 ----
-  if (holidayToday) {
+  // 아이가 목록에서 직접 고른 질문이 있거나, 녹음 중·제출 전 녹음이 있으면 큰 박스는 건드리지 않는다 (서버 조회가 늦게 끝나도 질문이 오늘 것으로 바뀌지 않게).
+  if (recBusy() || pickedDay !== null) {
+    /* 그대로 둠 */
+  } else if (holidayToday) {
     if (knowOwed && owed.length === 0) {
       setBigMessage('추석', '🌕 행복한 추석 되세요!', '새로운 질문은 없어요. 다 한 거 확인했어요, 연휴 잘 보내고 와요 👍');
     } else if (knowOwed && owed.length > 0) {
@@ -970,7 +1007,7 @@ function renderQuestionArea() {
       list.appendChild(more);
     }
     const r = document.getElementById('retryLoad');
-    if (r) r.addEventListener('click', (ev) => { ev.preventDefault(); autoRetries = 0; refreshForName(); });
+    if (r) r.addEventListener('click', (ev) => { ev.preventDefault(); autoRetries = 0; refreshForName(true); });
     const a = document.getElementById('pickAll');
     if (a) a.addEventListener('click', (ev) => { ev.preventDefault(); showAllFallback = true; openPast(); renderQuestionArea(); });
     openPast();
@@ -998,7 +1035,7 @@ function renderQRows(list, dayNums) {
     row.innerHTML = '<div class="d"><span>Day ' + dnum + '</span><span class="go">▶ 녹음</span></div><div class="qe"></div><div class="qk"></div>';
     row.querySelector('.qe').textContent = set.length > 1 ? set.map((i) => i + '. ' + QOTD[i - 1].en).join('\n') : q.en;
     row.querySelector('.qk').textContent = set.length > 1 ? '질문 ' + set.length + '개를 이어서 1분 말하기' : q.kr;
-    row.addEventListener('click', () => showQuestion(dnum - 1, true));
+    row.addEventListener('click', () => { pickedDay = dnum; showQuestion(dnum - 1, true); });
     list.appendChild(row);
   });
 }
@@ -1011,7 +1048,8 @@ function selectTab(cat) {
   const pastwrap = document.getElementById('pastwrap');
   resetRecorder();
   if (cat === 'QOTD') {
-    refreshForName();                       // 큰 박스 + 안 한 질문 목록 그리기 (+ 이름 있으면 서버 조회)
+    if (!recBusy()) pickedDay = null;
+    refreshForName(true);                   // 큰 박스 + 안 한 질문 목록 그리기 (+ 이름 있으면 서버 조회)
   } else {
     currentQIndex = null;
     qbox.classList.remove('show', 'past');
@@ -1085,7 +1123,7 @@ async function toggleRecord() {
   }
 
   resetRecorder();
-  if (currentCategory === 'QOTD' && currentQIndex !== null && isQuickSet(qSetFor(currentQIndex + 1))) quickUnlockAudio();
+  if (currentCategory === 'QOTD' && currentQIndex !== null) quickUnlockAudio();   // 아이패드·아이폰: 버튼 누른 순간 소리 요소를 열어 둬야 나중에 질문 소리가 남
   btn.disabled = true;
   setStatus('마이크 사용을 "허용"해 주세요. (창 위쪽 주소창 근처에 작은 허용 창이 떠요)', 'busy');
   // 허용 창을 못 보고 멈춰있는 경우를 위한 안내
@@ -1183,7 +1221,8 @@ async function toggleRecord() {
       }, 15 * 60 * 1000);
       btn.classList.add('recording');
       document.getElementById('recHint').textContent = '녹음 중입니다... 다시 누르면 멈춰요';
-      if (quickStart()) document.getElementById('recHint').textContent = quickManual
+      if (plainStart()) document.getElementById('recHint').textContent = '질문을 듣고 1분 동안 계속 말해보세요! 다 하면 버튼을 다시 눌러 멈춰요';
+      else if (quickStart()) document.getElementById('recHint').textContent = quickManual
         ? '답하고 "다음 질문"을 눌러요! 마지막에 "끝내기"를 누르면 멈춰요'
         : '질문마다 ' + quickSec + '초 안에 답해요! 다 끝나면 자동으로 멈춰요';
       setStatus('', '');
