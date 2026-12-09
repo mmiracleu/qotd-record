@@ -320,6 +320,19 @@ const QOTD = [
   { en: "Who is your favorite person to play with? What do you do together?", kr: "같이 놀기 가장 좋은 사람은 누구예요? 같이 뭘 해요?", ex: "My favorite person to play with is my friend Minji. We ride bikes together, and we laugh a lot." },
   { en: "What is your favorite thing to do with your family?", kr: "가족과 함께 하는 일 중 가장 좋아하는 건 뭐예요?", ex: "My favorite thing to do with my family is eating dinner together. We talk about our day. These are my favorite things. Thank you for listening." },
   { en: "Free talk! Tell me anything you want to share.", kr: "자유롭게 말하기! 하고 싶은 이야기를 마음껏 해 보세요.", ex: "Today I want to talk about my weekend. I went to my cousin's house. We played board games, and I won two times. It was a fun day." },
+  // ---- 2월 "새 학년을 준비하는 나 (My Next Step)" 12개 = 56~67번 (2026-12-09 초안 — Sunny 가 바꾸고 싶으면 알려 주세요. 55번 자유 말하기는 2월 마지막 날에 다시 씀) ----
+  { en: "What did you do this winter vacation? Tell me about one day.", kr: "이번 겨울방학에 뭐 했어요? 하루만 이야기해 주세요.", ex: "Hello, everyone. Today I will tell you about my winter vacation. One day, I went sledding with my cousin. We fell down many times and laughed a lot. It was a fun day." },
+  { en: "What is something new you learned this winter?", kr: "이번 겨울에 새로 배운 것은 뭐예요?", ex: "This winter, I learned how to jump rope. At first, I could jump only three times. Now I can jump twenty times." },
+  { en: "Which grade will you be in next? How do you feel?", kr: "다음에는 몇 학년이 돼요? 기분이 어때요?", ex: "Next year, I will be in fourth grade. I feel excited and a little nervous. I want to make new friends." },
+  { en: "What are you looking forward to in the new school year?", kr: "새 학년에서 기대되는 것은 뭐예요?", ex: "I am looking forward to science class. I want to do many experiments with my friends." },
+  { en: "What do you want to do better this year? Why?", kr: "올해 더 잘하고 싶은 것은 뭐예요? 왜요?", ex: "I want to read more books this year. Reading helps me learn new words, and it is fun." },
+  { en: "What is one habit you want to start? Why?", kr: "시작하고 싶은 습관 하나는 뭐예요? 왜요?", ex: "I want to start reading English for ten minutes every day. I think I will get better little by little." },
+  { en: "What is one thing you want to get better at? How will you practice?", kr: "더 나아지고 싶은 것 하나는 뭐예요? 어떻게 연습할 거예요?", ex: "I want to get better at swimming. I will practice every Saturday with my dad." },
+  { en: "Who helps you when things are hard? How do they help you?", kr: "힘들 때 누가 도와줘요? 어떻게 도와줘요?", ex: "My older sister helps me. She sits next to me and explains my homework again, slowly." },
+  { en: "When were you brave? Tell me about it.", kr: "용감했던 때는 언제예요? 이야기해 주세요.", ex: "I was brave on the first day of swimming class. I was afraid of the water, but I put my face in. I was proud of myself." },
+  { en: "What advice do you want to give to a younger child?", kr: "어린 동생(친구)에게 해 주고 싶은 말은 뭐예요?", ex: "I want to say, 'It is okay to make mistakes.' When I make a mistake, I try again, and I get better." },
+  { en: "What is your dream? What is the first small step?", kr: "나의 꿈은 뭐예요? 첫 번째 작은 걸음은 뭐예요?", ex: "My dream is to be a teacher. My first small step is to read a book with my little brother every night." },
+  { en: "What is your goal for this year? How will you do it?", kr: "올해 나의 목표는 뭐예요? 어떻게 할 거예요?", ex: "My goal is to speak English for one minute without stopping. I will practice with my mom every day. This is my light. Thank you for listening." }
 ];
 const START_DATE = new Date(2026, 8, 1);   // 2026-09-01 = About Me Day 1
 
@@ -388,7 +401,7 @@ function schoolDayNum(d) {
 }
 
 // Day 1~30 = 질문 1개씩. Day 31부터 = 5개 묶음을 2칸씩 밀면서(1-5, 3-7, 5-9 … 25-29, 26-30) 한 번에 이어서 답한다. 다 돌면 처음 묶음부터 다시.
-const AUDIO_MAX = 55;   // audio/q01~q55.mp3 가 있는 질문 번호 끝 (31~55 = 2026-12 생성한 음성)
+const AUDIO_MAX = 67;   // audio/q01~q67.mp3 가 있는 질문 번호 끝 (31~55 = 2026-12 생성, 56~67 = 2월 질문 12/09 생성)
 const BASE_Q = 30;   // 처음 'About me 30' 질문 수. 예전 묶음 규칙은 이 30개 기준(QOTD 에 12월 질문이 붙어도 안 바뀌게)
 const SET_SIZE = 5;
 const SET_STARTS = (() => {
@@ -420,7 +433,12 @@ function qSetFor(day) {
   if (day >= 87 && day <= 98) return [day - 44];
   const PLAN_1 = { 99: [43, 47], 100: [47, 51], 101: [51, 54], 102: [43, 48], 103: [49, 54], 104: [43, 54], 105: [43, 54], 106: [55, 55] };
   if (PLAN_1[day]) return rng(PLAN_1[day][0], PLAN_1[day][1]);
-  if (day >= 107) return rng(43, 54);
+  // 2027-02 '새 학년을 준비하는 나': Day 107(2/1)~118(2/16) = 56~67번 하루 1개, 이어 말하기 119=56-60, 120=60-64, 121=64-67, 122=56-61, 123=62-67, 124=56-67, 125(발표)=56-67, 126 = 55번 자유 말하기.
+  // 127부터는 3월 계획이 나올 때까지 56-67 전체. 서버 _qSetFor 와 같아야 함. (Day 번호는 휴원일을 빼고 세므로 날짜는 휴원일을 넣으면 뒤로 밀린다)
+  if (day >= 107 && day <= 118) return [day - 51];
+  const PLAN_2 = { 119: [56, 60], 120: [60, 64], 121: [64, 67], 122: [56, 61], 123: [62, 67], 124: [56, 67], 125: [56, 67], 126: [55, 55] };
+  if (PLAN_2[day]) return rng(PLAN_2[day][0], PLAN_2[day][1]);
+  if (day >= 127) return rng(56, 67);
   // Day 48(2026-11-06)부터 = 8개 묶음을 1칸씩 밀면서(4-11, 5-12 … 23-30, 그다음 1-8, 2-9 …) 이어서 답한다(Sunny 요청). 서버 _qSetFor 와 같아야 함.
   if (day >= 48) {
     const st8 = (3 + (day - 48)) % (BASE_Q - 8 + 1) + 1;
@@ -1092,8 +1110,8 @@ function setStatus(msg, kind) {
 // 원인(확인됨): 5바이트 파일 내용은 webm "끝 표시"(1C 53 BB 6B 80)뿐 = 마이크가 소리 데이터를 한 번도 안 보낸 녹음. 서버는 받은 대로 저장했을 뿐(실행 기록 635건 실패 0).
 // 그래서: 녹음 시작 3초 안에 소리가 없으면 "삐~" 소리 + 화면 안내, 끝났을 때 비었거나 20초 이하면 제출을 막고 다시 녹음하게 한다.
 // 그리고 막힌 경우·오류는 서버 '_클라이언트오류' 탭에 남겨서, 아이가 말해 주지 않아도 원인을 볼 수 있게 한다.
-const APP_VER = '12/04-4';
-const MIN_SEC = 20;            // 이 시간 이하면 "녹음을 성실하게 해주세요" (빠른 질문 방식 Day1~30은 제외)
+const APP_VER = '12/09-1';
+const MIN_SEC = 20;            // 이 시간 이하면 "녹음을 성실하게 해주세요" 경고+알람 (2026-12-09 Sunny: 막지는 않는다. 빠른 질문 방식 Day1~30은 제외)
 let clogCount = 0, micLabel = '';
 function clog(step, msg, x) {   // 서버로 오류 기록 전송 (이미지 요청 = 실패해도 화면에 영향 없음). 한 번 접속에 최대 8건.
   try {
@@ -1111,6 +1129,27 @@ function clog(step, msg, x) {   // 서버로 오류 기록 전송 (이미지 요
 window.addEventListener('error', (e) => clog('js-error', (e.message || '') + ' @' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', (e) => clog('js-promise', (e.reason && (e.reason.name + ': ' + e.reason.message)) || e.reason));
 
+// 녹음이 끝난 뒤(짧음·빈 녹음 경고)에도 "삐~ 삐~" 소리를 내기 위한 오디오 장치. 버튼 누른 순간(녹음 시작·정지)에 열어 둬야 아이폰·아이패드에서도 소리가 난다.
+let alertCtx = null;
+function alertCtxUnlock() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!alertCtx || alertCtx.state === 'closed') alertCtx = new AC();
+    if (alertCtx.resume) alertCtx.resume();
+  } catch (_) {}
+}
+function beepAlert() {   // 두 번 "삐~ 삐~"
+  try {
+    alertCtxUnlock(); const ctx = alertCtx; if (!ctx) return;
+    [0, 0.6].forEach((dt) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + dt;
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.45);
+    });
+    window.__beepAlerts = (window.__beepAlerts || 0) + 1;
+  } catch (_) {}
+}
 let micCtx = null, micTimer = null, micHeard = false, micWarned = false, micTrack = null, micBeeps = 0, micT0 = 0, micLastAlert = 0, micLogged = false;
 function micWatchStop() {
   clearInterval(micTimer); micTimer = null;
@@ -1187,6 +1226,7 @@ async function toggleRecord() {
   if (mediaRecorder && mediaRecorder.state === 'recording') {
     quickStop();
     micWatchStop();
+    alertCtxUnlock();   // 정지 버튼을 누른 순간에 경고음 장치를 열어 둔다
     mediaRecorder.stop();
     updateQaBtn();   // 녹음이 끝났으니 "질문 듣기" 버튼을 다시 켠다
     clearInterval(timerInterval);
@@ -1221,6 +1261,7 @@ async function toggleRecord() {
   }
 
   resetRecorder();
+  alertCtxUnlock();
   if (currentCategory === 'QOTD' && currentQIndex !== null) quickUnlockAudio();   // 아이패드·아이폰: 버튼 누른 순간 소리 요소를 열어 둬야 나중에 질문 소리가 남
   btn.disabled = true;
   setStatus('마이크 사용을 "허용"해 주세요. (창 위쪽 주소창 근처에 작은 허용 창이 떠요)', 'busy');
@@ -1306,26 +1347,27 @@ async function toggleRecord() {
           clog('player-error', 'code=' + (player.error && player.error.code), { d: Math.round((Date.now() - startTime) / 1000), b: audioBlob && audioBlob.size });
           if (!document.getElementById('status').textContent) setStatus('미리듣기는 안 되지만 녹음은 잘 됐어요. 그대로 제출해도 돼요.', 'busy');
         };
-        // 빈 녹음·너무 짧은 녹음 막기 (순서: 실수로 누름 → 소리 없음 → 20초 이하)
+        // 빈 녹음·너무 짧은 녹음: 막지 않고 "경고 + 알람"만 한다 (2026-12-09 Sunny: 차단은 안 돼). 순서: 실수로 누름 → 소리 없음 → 20초 이하
         const recSec = Math.max(1, (Date.now() - startTime) / 1000);
         const blobSize = audioBlob.size;
         const isQuickRun = currentCategory === 'QOTD' && currentQIndex !== null && isQuickSet(qSetFor(currentQIndex + 1));
         const deadMic = micTrack && (micTrack.muted || micTrack.readyState === 'ended');
-        let blocked = false, why = '';
+        let why = '';
         if ((Date.now() - startTime) < 2000) {
-          blocked = true; why = 'double-tap';
-          setStatus('녹음을 성실하게 해주세요. 버튼을 잘못 눌렀어요. "다시 녹음하기"를 눌러요.', 'err');
+          why = 'double-tap';
+          setStatus('녹음을 성실하게 해주세요. 너무 짧아요. 버튼을 잘못 눌렀다면 "다시 녹음하기"를 눌러요. 괜찮으면 그대로 제출해도 돼요.', 'err');
         } else if (blobSize < 6000) {
-          blocked = true; why = 'empty';
-          setStatus('소리가 없어요! 녹음이 비었어요.' + (deadMic ? ' (마이크가 꺼져 있어요)' : '') + ' 마이크를 확인하고 "다시 녹음하기"를 눌러요.', 'err');
+          why = 'empty';
+          setStatus('소리가 없어요! 녹음이 비었어요.' + (deadMic ? ' (마이크가 꺼져 있어요)' : '') + ' 마이크를 확인하고 "다시 녹음하기"를 눌러요. (그대로 제출할 수도 있어요)', 'err');
+          player.style.display = 'none';
         } else if (!isQuickRun && recSec <= MIN_SEC) {
-          blocked = true; why = 'short';
-          setStatus('녹음을 성실하게 해주세요. ' + Math.round(recSec) + '초는 너무 짧아요. ' + MIN_SEC + '초보다 길게 "다시 녹음하기"를 눌러요.', 'err');
+          why = 'short';
+          setStatus('녹음을 성실하게 해주세요. ' + Math.round(recSec) + '초는 너무 짧아요. 조금 더 길게 말해 볼까요? "다시 녹음하기"를 눌러요. 괜찮으면 그대로 제출해도 돼요.', 'err');
         } else if (recSec > 3 && blobSize < recSec * 1500) {
-          setStatus('소리가 거의 안 들어갔어요. 마이크에 가까이 대고 "다시 녹음하기"를 눌러요.', 'err');
-          clog('quiet-submit-allowed', 'size/sec=' + Math.round(blobSize / recSec), { d: Math.round(recSec), b: blobSize });
+          why = 'quiet';
+          setStatus('소리가 거의 안 들어갔어요. 마이크에 가까이 대고 "다시 녹음하기"를 눌러요. 괜찮으면 그대로 제출해도 돼요.', 'err');
         }
-        if (blocked) clog('blocked-' + why, 'size=' + blobSize, { d: Math.round(recSec), b: blobSize });
+        if (why) { beepAlert(); clog('warn-' + why, 'size=' + blobSize, { d: Math.round(recSec), b: blobSize }); }
         if (currentCategory === 'QOTD' && document.getElementById('status').className.indexOf('err') === -1) {
           const secDone = Math.round(recSec);
           lastDurSec = secDone;
@@ -1334,9 +1376,8 @@ async function toggleRecord() {
             ? '1분 넘게 말했어요! 정말 잘했어요 🎉 아래에서 들어보고 제출하세요.'
             : secDone + '초 말했어요. 목표는 1분! 한 번 더 도전해서 1분을 채워볼래요? ("다시 녹음하기") 그대로 제출해도 돼요.', secDone >= GOAL_SEC ? 'ok' : 'busy');
         }
-        document.getElementById('submitBtn').style.display = blocked ? 'none' : 'block';
+        document.getElementById('submitBtn').style.display = 'block';   // 어떤 경우에도 제출은 막지 않는다
         document.getElementById('retryBtn').style.display = 'block';
-        if (blocked) { player.style.display = 'none'; audioBlob = null; document.getElementById('recHint').textContent = (why === 'empty' ? '녹음이 안 됐어요. 아래 "다시 녹음하기"를 눌러요' : '다시 녹음해 주세요. 아래 "다시 녹음하기"를 눌러요'); }
         stream.getTracks().forEach(t => t.stop());
       };
       mediaRecorder.start(1000);
@@ -1406,12 +1447,15 @@ function sendReason(r) {   // 전송 실패 이유 한 줄
   if (r.maybeSaved) return '서버가 느려서 확인이 안 왔어요.';
   return '전송이 안 됐어요.';
 }
+// 한 번 보낼 때 기다리는 시간: 기본 60초 + 파일 1MB마다 45초 (최대 5분). 5분 녹음(약 1.5MB)도 느린 와이파이에서 끝까지 보내지게.
+// (2026-12-07 문창훈 110초 녹음 937KB 가 60초 제한에 두 번 잘려 전송 실패 — 12/09 확인)
+function sendTimeoutMs(bodyStr) { return Math.min(300000, 60000 + Math.round((bodyStr.length / 1048576) * 45000)); }
 async function sendPayload(bodyStr, tries) {
   let sawResponse = false, lastErr = '';
   for (let i = 0; i < tries; i++) {
     try {
       const ctl = new AbortController();
-      const to = setTimeout(() => ctl.abort(), 60000);   // 한 번에 60초까지만 (2번 시도 = 최대 약 2분 — 그 뒤엔 '다시 전송하기'가 눌린다)
+      const to = setTimeout(() => ctl.abort(), sendTimeoutMs(bodyStr));
       let res;
       try {
         res = await fetch(WEBAPP_URL, {
@@ -1454,7 +1498,7 @@ async function submitRecording() {
   setStatus('전송 중이에요… 창을 닫지 마세요. (0초)', 'busy');
   const tick = setInterval(() => {
     elapsed++;
-    setStatus('전송 중이에요… 창을 닫지 마세요. (' + elapsed + '초 — 길면 40초까지 걸려요)', 'busy');
+    setStatus('전송 중이에요… 창을 닫지 마세요. (' + elapsed + '초' + (elapsed < 40 ? ' — 길면 40초까지 걸려요' : ' — 긴 녹음은 더 걸릴 수 있어요. 조금만 기다려요') + ')', 'busy');
   }, 1000);
 
   try {
