@@ -205,6 +205,17 @@
   .status.err { color: var(--red); font-weight: 700; }
   .status.busy { color: #7f8c9a; }
 
+  .wordbox { background: #EBF4FB; border: 1.5px solid #A8C8E8; border-radius: 16px; padding: 14px 16px; margin-bottom: 18px; display: none; }
+  .wordbox p { margin: 0 0 10px; font-size: 14px; line-height: 1.6; }
+  .wordbox form { display: flex; gap: 8px; }
+  .wordbox input { flex: 1; min-width: 0; margin: 0; }
+  .wordbox button { border: 1.5px solid #A8C8E8; background: #fff; color: #2C2C2C; border-radius: 12px; padding: 10px 14px; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .wordbox form button { background: #A8C8E8; }
+  .wordout { text-align: center; }
+  .wordout .w { font-size: 28px; font-weight: 700; margin-top: 12px; overflow-wrap: anywhere; }
+  .wordout .k { font-size: 18px; margin: 2px 0 10px; }
+  .wordout .e { font-size: 14px; color: #6B6B6B; margin-top: 10px; line-height: 1.6; }
+  .wordout button { margin: 3px; }
   footer { margin-top: 18px; text-align: center; font-size: 11px; color: #b7c1c9; }
 </style>
 </head>
@@ -239,6 +250,12 @@
     <div class="pastlist" id="pastlist"></div>
   </div>
 
+  <div class="wordbox" id="wordbox">
+    <p><b>모르는 낱말은 건너뛰지 말고, 먼저 소리를 듣고 읽어요.</b><br>천천히 읽어도 괜찮아요.</p>
+    <form onsubmit="findWord(event)"><input type="text" id="wordIn" placeholder="예: castle" maxlength="30" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="모르는 낱말"><button type="submit" id="wordBtn">찾기</button></form>
+    <div class="wordout" id="wordOut" role="status"></div>
+  </div>
+
   <div class="recorder">
     <div class="quickq" id="quickq"><div class="qn" id="quickNum"></div><div class="qq" id="quickQ"></div><div class="qk" id="quickK"></div><div class="qc" id="quickCount"></div><button type="button" class="qnext" id="quickNext" onclick="quickNextClick()">다음 질문 ▶</button></div>
     <div class="qmode" id="qmode"><button type="button" id="qmodeAuto" class="on" onclick="setQuickManual(false)">자동으로 넘기기</button><button type="button" id="qmodeManual" onclick="setQuickManual(true)">내가 눌러서 넘기기</button></div>
@@ -251,7 +268,7 @@
     <button class="submit-btn" id="submitBtn" onclick="submitRecording()">이 녹음 제출하기</button>
     <button class="retry-btn" id="retryBtn" onclick="retryRecord()">🎙️ 다시 녹음하기</button>
     <div class="status" id="status"></div>
-    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/09-2</div>
+    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/27-1</div>
   </div>
 
   <footer>미라클어학원 · Question of the Day</footer>
@@ -1063,8 +1080,45 @@ function renderQRows(list, dayNums) {
   });
 }
 
+// ---- 모르는 낱말 찾기 (2026-12-27): 책읽기 녹음 전에 소리와 뜻. 낱말만 보내고 이름은 보내지 않는다. 녹음 중에는 소리가 섞이지 않게 쓸 수 없다 ----
+const WORD_URL = 'https://miracle-homework.pages.dev/api/word?w=';
+function sayWord(t, rate) {
+  if (!window.speechSynthesis || (mediaRecorder && mediaRecorder.state === 'recording')) return;
+  const vs = speechSynthesis.getVoices(), u = new SpeechSynthesisUtterance(t);
+  const v = vs.find(x => x.lang.replace('_', '-').indexOf('en-US') === 0) || vs.find(x => x.lang.indexOf('en') === 0);
+  u.lang = 'en-US'; u.rate = rate; if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+async function findWord(ev, pick) {
+  if (ev) ev.preventDefault();
+  const inp = document.getElementById('wordIn'), out = document.getElementById('wordOut'), btn = document.getElementById('wordBtn');
+  if (pick) inp.value = pick;
+  const w = inp.value.trim();
+  const add = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; out.appendChild(d); return d; };
+  const but = (txt, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = txt; x.onclick = fn; out.appendChild(x); };
+  if (!w) return;
+  out.textContent = '';
+  if (mediaRecorder && mediaRecorder.state === 'recording') { add('e', '녹음을 멈춘 뒤에 찾아요.'); return; }
+  btn.disabled = true; btn.textContent = '찾는 중';
+  try {
+    const a = await fetch(WORD_URL + encodeURIComponent(w)), j = await a.json();
+    if (!a.ok) add('e', j.error === 'bad' ? '영어 낱말 하나를 써 주세요.' : '지금은 찾지 못했어요. 조금 뒤에 다시 눌러 주세요.');
+    else if (j.ok) {
+      add('w', j.w); add('k', j.ko);
+      if (window.speechSynthesis) { but('소리 듣기', () => sayWord(j.w, .9)); but('천천히 듣기', () => sayWord(j.w, .45)); sayWord(j.w, .75); }
+      else add('e', '이 화면에서는 소리가 안 나와요. 크롬이나 삼성 인터넷으로 열어 주세요.');
+      if (j.en) add('e', j.en + ' ' + j.enko);
+    } else {
+      add('e', j.maybe.length ? '혹시 이 낱말인가요?' : '그런 낱말을 못 찾았어요. 책을 보고 글자를 다시 써 봐요.');
+      j.maybe.forEach(x => but(x, () => findWord(null, x)));
+    }
+  } catch (e) { add('e', '찾지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'); }
+  btn.disabled = false; btn.textContent = '찾기';
+}
+
 function selectTab(cat) {
   currentCategory = cat;
+  document.getElementById('wordbox').style.display = cat === '책읽기' ? 'block' : 'none';
   document.getElementById('tabBook').classList.toggle('active', cat === '책읽기');
   document.getElementById('tabQotd').classList.toggle('active', cat === 'QOTD');
   const qbox = document.getElementById('qbox');
@@ -1110,7 +1164,7 @@ function setStatus(msg, kind) {
 // 원인(확인됨): 5바이트 파일 내용은 webm "끝 표시"(1C 53 BB 6B 80)뿐 = 마이크가 소리 데이터를 한 번도 안 보낸 녹음. 서버는 받은 대로 저장했을 뿐(실행 기록 635건 실패 0).
 // 그래서: 녹음 시작 3초 안에 소리가 없으면 "삐~" 소리 + 화면 안내, 끝났을 때 비었거나 20초 이하면 제출을 막고 다시 녹음하게 한다.
 // 그리고 막힌 경우·오류는 서버 '_클라이언트오류' 탭에 남겨서, 아이가 말해 주지 않아도 원인을 볼 수 있게 한다.
-const APP_VER = '12/09-2';
+const APP_VER = '12/27-1';
 const MIN_SEC = 20;            // 이 시간 이하면 "녹음을 성실하게 해주세요" 경고+알람 (2026-12-09 Sunny: 막지는 않는다. 빠른 질문 방식 Day1~30은 제외)
 let clogCount = 0, micLabel = '';
 function clog(step, msg, x) {   // 서버로 오류 기록 전송 (이미지 요청 = 실패해도 화면에 영향 없음). 한 번 접속에 최대 8건.
@@ -1220,6 +1274,7 @@ function micWatchStart(stream) {
 }
 
 async function toggleRecord() {
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}   // 낱말 소리가 녹음에 섞이지 않게
   const btn = document.getElementById('recBtn');
 
   // ----- 녹음 중지 -----
