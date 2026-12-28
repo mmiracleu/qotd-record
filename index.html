@@ -289,7 +289,7 @@
     <button class="submit-btn" id="submitBtn" onclick="submitRecording()">이 녹음 제출하기</button>
     <button class="retry-btn" id="retryBtn" onclick="retryRecord()">🎙️ 다시 녹음하기</button>
     <div class="status" id="status"></div>
-    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/28-2</div>
+    <div style="margin-top:10px;font-size:11px;color:#b7c3cf;text-align:center">화면 버전 12/28-3</div>
   </div>
 
   <footer>미라클어학원 · Question of the Day</footer>
@@ -1222,7 +1222,7 @@ function setStatus(msg, kind) {
 // 원인(확인됨): 5바이트 파일 내용은 webm "끝 표시"(1C 53 BB 6B 80)뿐 = 마이크가 소리 데이터를 한 번도 안 보낸 녹음. 서버는 받은 대로 저장했을 뿐(실행 기록 635건 실패 0).
 // 그래서: 녹음 시작 3초 안에 소리가 없으면 "삐~" 소리 + 화면 안내, 끝났을 때 비었거나 20초 이하면 제출을 막고 다시 녹음하게 한다.
 // 그리고 막힌 경우·오류는 서버 '_클라이언트오류' 탭에 남겨서, 아이가 말해 주지 않아도 원인을 볼 수 있게 한다.
-const APP_VER = '12/28-1';
+const APP_VER = '12/28-3';
 const MIN_SEC = 20;            // 이 시간 이하면 "녹음을 성실하게 해주세요" 경고+알람 (2026-12-09 Sunny: 막지는 않는다. 빠른 질문 방식 Day1~30은 제외)
 let clogCount = 0, micLabel = '';
 function clog(step, msg, x) {   // 서버로 오류 기록 전송 (이미지 요청 = 실패해도 화면에 영향 없음). 한 번 접속에 최대 8건.
@@ -1563,6 +1563,23 @@ function sendReason(r) {   // 전송 실패 이유 한 줄
 // 한 번 보낼 때 기다리는 시간: 기본 60초 + 파일 1MB마다 45초 (최대 5분). 5분 녹음(약 1.5MB)도 느린 와이파이에서 끝까지 보내지게.
 // (2026-12-07 문창훈 110초 녹음 937KB 가 60초 제한에 두 번 잘려 전송 실패 — 12/09 확인)
 function sendTimeoutMs(bodyStr) { return Math.min(300000, 60000 + Math.round((bodyStr.length / 1048576) * 45000)); }
+let lastSendId = '';
+// 2026-12-28 김나희 8분 녹음: 서버에는 저장됐는데 답이 돌아오다 끊겨 '안 됐어요'가 나오고 같은 녹음이 5번 저장됨.
+// 그래서 답을 못 받으면 "아까 그 녹음 왔어요?"를 서버에 먼저 물어본다. 왔으면 성공.
+async function alreadySaved(id, times) {
+  for (let i = 0; id && i < times; i++) {
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
+      try {
+        const j = JSON.parse(await (await fetch(WEBAPP_URL + '?sent=' + encodeURIComponent(id) + '&_=' + Date.now(), { credentials: 'omit', signal: ctl.signal })).text());
+        if (j && j.state === 'done') return true;
+        if (j && j.state === 'none') return false;   // 서버가 받은 적 없음 → 바로 다시 보낸다
+      } finally { clearTimeout(to); }
+    } catch (_) {}
+    if (i < times - 1) await new Promise(r => setTimeout(r, 4000));
+  }
+  return false;
+}
 async function sendPayload(bodyStr, tries) {
   let sawResponse = false, lastErr = '';
   for (let i = 0; i < tries; i++) {
@@ -1587,7 +1604,8 @@ async function sendPayload(bodyStr, tries) {
       sawResponse = true;   // 서버가 뭔가 응답은 줌 → 느려서 결과를 못 받았을 뿐일 수 있음
       lastErr = 'status=' + res.status + ' body=' + String(txt).slice(0, 80).replace(/\s+/g, ' ');
     } catch (e) { lastErr = (e && e.name) + ': ' + (e && e.message); /* 네트워크 끊김·타임아웃 → 재시도 */ }
-    if (i < tries - 1) await new Promise(r => setTimeout(r, 3000));
+    await new Promise(r => setTimeout(r, 3000));
+    if (await alreadySaved(lastSendId, 5)) { clog('send-recovered', lastErr, { d: lastDurSec, b: bodyStr.length }); return { ok: true }; }
   }
   return {
     ok: false,
@@ -1628,7 +1646,8 @@ async function submitRecording() {
       lastPayload = JSON.stringify({
         studentName: name, category: catToSend,
         questionDay: (currentCategory === 'QOTD' && currentQIndex != null) ? (currentQIndex + 1) : '',
-        audioBase64: base64, duration: durationSec, mimeType: mimeTypeUsed
+        audioBase64: base64, duration: durationSec, mimeType: mimeTypeUsed,
+        sendId: (lastSendId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12))   // 같은 녹음을 다시 보내도 서버가 한 번만 저장하게
       });
     }
   } catch (e) {
@@ -1660,7 +1679,7 @@ async function submitRecording() {
     submitBtn.style.display = 'none';
     retryBtn.style.display = 'none';
   } else {
-    setStatus(sendReason(r) + ' "다시 전송하기"를 눌러요. (녹음은 그대로 있어요)' + (r.detail ? ' [오류코드: ' + String(r.detail).slice(0, 80) + ']' : ''), 'err');
+    setStatus(sendReason(r) + ' "다시 전송하기"를 눌러요. (녹음은 그대로 있어요. 여러 번 눌러도 한 번만 저장돼요)' + (r.detail ? ' [오류코드: ' + String(r.detail).slice(0, 80) + ']' : ''), 'err');
     submitBtn.disabled = false;
     submitBtn.textContent = '다시 전송하기';
     retryBtn.style.display = 'block';
