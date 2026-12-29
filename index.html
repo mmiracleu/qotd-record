@@ -1080,7 +1080,11 @@ function renderQuestionArea() {
     return;
   }
   headText.textContent = '안 한 질문 ' + owed.length + '개 · Day ' + owed.slice(0, 8).join(', ') + (owed.length > 8 ? ' …' : '');
+  const late = document.createElement('div');
+  late.className = 'nameHint';
+  late.innerHTML = '<b>밀린 숙제에는 별이 지급되지 않아요.</b>' + (restDay ? '' : ' 오늘 질문을 먼저 해요.');
   renderQRows(list, owed);
+  if (owed.some((i) => restDay || i !== todayNum)) list.insertBefore(late, list.firstChild);
   openPast();   // 실제로 안 한 질문이 있으면 목록을 자동으로 펼쳐서 보여준다 (눌러야만 보이면 안 한 걸로 착각함)
 }
 
@@ -1674,7 +1678,7 @@ async function submitRecording() {
     const goalNote = (currentCategory === 'QOTD' && lastDurSec > 0)
       ? (lastDurSec >= GOAL_SEC ? ' 1분 넘게 말했어요 🎉' : ' ' + lastDurSec + '초 말했어요. 다음엔 1분 도전!') : '';
     setStatus(r.ok
-      ? '제출 완료! 넌 역시 미라클 👍' + goalNote
+      ? '제출 완료! 넌 역시 미라클 👍' + goalNote + (currentCategory === 'QOTD' ? '' : ' 한 권 더 읽어 보세요!')
       : '보냈어요! 서버가 느려서 확인 표시가 늦었을 뿐이에요. 선생님이 확인하니 걱정 안 해도 돼요 👍', 'ok');
     submitBtn.style.display = 'none';
     retryBtn.style.display = 'none';
