@@ -1082,7 +1082,7 @@ function renderQuestionArea() {
   headText.textContent = '안 한 질문 ' + owed.length + '개 · Day ' + owed.slice(0, 8).join(', ') + (owed.length > 8 ? ' …' : '');
   const late = document.createElement('div');
   late.className = 'nameHint';
-  late.innerHTML = '<b>밀린 숙제에는 별이 지급되지 않아요.</b>' + (restDay ? '' : ' 오늘 질문을 먼저 해요.');
+  late.innerHTML = '<b>밀린 숙제도 다 하면 완료가 돼요.</b> 별은 지급되지 않아요.' + (restDay ? '' : ' 오늘 질문을 먼저 해요.');
   renderQRows(list, owed);
   if (owed.some((i) => restDay || i !== todayNum)) list.insertBefore(late, list.firstChild);
   openPast();   // 실제로 안 한 질문이 있으면 목록을 자동으로 펼쳐서 보여준다 (눌러야만 보이면 안 한 걸로 착각함)
